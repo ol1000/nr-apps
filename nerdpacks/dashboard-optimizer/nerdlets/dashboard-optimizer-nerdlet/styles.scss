@@ -113,7 +113,11 @@
   th.sortable.num .hd { justify-content: flex-end; }
   .info { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 14px; height: 14px; font: italic 600 10px/1 Georgia, serif; color: var(--text-3); border: 1px solid currentColor; border-radius: 50%; cursor: help; user-select: none;
     &:hover, &:focus { color: var(--text); outline: none; background: var(--surface-2); } }
-  .infotip { pointer-events: none; p { margin: 4px 0 0; line-height: 1.4; } h3 { margin: 0 0 2px; font-size: 13px; } }
+  // The popup is rendered inside th / h3 / label, so pin everything those would pass down (uppercase, nowrap, bold, spacing).
+  .infotip { box-sizing: border-box; max-width: calc(100vw - 24px); pointer-events: none; text-align: left; text-transform: none !important; letter-spacing: normal !important; white-space: normal !important; word-break: normal; overflow-wrap: anywhere; font-weight: 400; font-style: normal; line-height: 1.4; color: var(--text);
+    p { margin: 4px 0 0; line-height: 1.4; text-transform: none !important; letter-spacing: normal !important; white-space: normal !important; overflow-wrap: anywhere; }
+    strong { font-weight: 600; text-transform: none !important; }
+    h3 { margin: 0 0 2px; font-size: 13px; font-weight: 600; text-transform: none !important; letter-spacing: normal !important; white-space: normal !important; word-break: normal; overflow-wrap: anywhere; color: var(--text); } }
   th.sortable { padding: 0;
     .sorter { display: inline-flex; gap: 4px; align-items: center; padding: 4px 8px; font: inherit; font-weight: 500; color: inherit; text-align: inherit; white-space: nowrap; background: none; border: 0; cursor: pointer; &:hover { color: var(--text); } }
     &.num .sorter { justify-content: flex-end; }

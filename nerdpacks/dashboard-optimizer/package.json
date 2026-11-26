@@ -1,6 +1,6 @@
 {
   "name": "dashboard-optimizer",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Finds dashboards that burn CCU and creates cheaper copies",
   "scripts": { "start": "nr1 nerdpack:serve", "build": "nr1 nerdpack:build" },
