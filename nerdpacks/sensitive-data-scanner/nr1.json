@@ -1,0 +1,6 @@
+{
+  "schemaType": "NERDPACK",
+  "displayName": "Sensitive Data Scanner",
+  "description": "Scans every event type, log, metric and span in an account for PII, PCI, credentials and other sensitive data",
+  "id": "2f8b1106-edbb-43d8-952b-391135d156cf"
+}

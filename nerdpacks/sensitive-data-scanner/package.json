@@ -1,0 +1,12 @@
+{
+  "name": "sensitive-data-scanner",
+  "version": "0.1.7",
+  "private": true,
+  "description": "Scans event types, logs, metrics and spans for PII, PCI and other sensitive data",
+  "scripts": {
+    "start": "nr1 nerdpack:serve",
+    "build": "nr1 nerdpack:build",
+    "test": "node tests/patterns.test.js && node tests/scan.test.js && node tests/model.test.js"
+  },
+  "dependencies": { "prop-types": "^15.6.2", "react": "^16.6.3", "react-dom": "^16.6.3" }
+}

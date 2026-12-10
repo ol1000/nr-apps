@@ -1,0 +1,7 @@
+{
+  "schemaType": "LAUNCHER",
+  "id": "sensitive-data-scanner-launcher",
+  "displayName": "Sensitive Data Scanner",
+  "description": "Find PII, PCI and credentials in your telemetry",
+  "rootNerdletId": "scanner-nerdlet"
+}

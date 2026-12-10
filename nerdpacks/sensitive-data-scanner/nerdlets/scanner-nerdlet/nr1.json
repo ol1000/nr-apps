@@ -1,0 +1,6 @@
+{
+  "schemaType": "NERDLET",
+  "id": "scanner-nerdlet",
+  "displayName": "Sensitive Data Scanner",
+  "description": "Find PII, PCI and credentials in your telemetry"
+}
