@@ -5,11 +5,11 @@ New Relic apps and nerdpacks for compute (CCU) and ingest cost visibility, plus 
 | Path | What it is |
 | --- | --- |
 | `apps/ccu-tracker` | Zero-dependency local web app: per-user CCU/aCCU usage, budgets, month-end pace |
-| `nerdpacks/ccu-tracker` | Nerdpack version of the CCU tracker |
-| `nerdpacks/cicd-optimization` | CI/CD explorer nerdlet |
-| `nerdpacks/contract-consumption` | Contract consumption vs. plan (Volume, Savings, Advantage). Full setup: [INSTALL.md](nerdpacks/contract-consumption/INSTALL.md) |
-| `nerdpacks/dashboard-optimizer` | Dashboard query cost linting and rewrites |
-| `nerdpacks/ingest-monitor` | Ingest monitor |
+| `nerdpacks/ccu-tracker` | Nerdpack version of the CCU tracker. [README](nerdpacks/ccu-tracker/README.md), [INSTALL](nerdpacks/ccu-tracker/INSTALL.md) |
+| `nerdpacks/cicd-optimization` | CI/CD explorer nerdlet. [README](nerdpacks/cicd-optimization/README.md), [INSTALL](nerdpacks/cicd-optimization/INSTALL.md) |
+| `nerdpacks/contract-consumption` | Contract consumption vs. plan (Volume, Savings, Advantage). [README](nerdpacks/contract-consumption/README.md), full setup: [INSTALL.md](nerdpacks/contract-consumption/INSTALL.md) |
+| `nerdpacks/dashboard-optimizer` | Dashboard query cost linting and rewrites. [README](nerdpacks/dashboard-optimizer/README.md), [INSTALL](nerdpacks/dashboard-optimizer/INSTALL.md) |
+| `nerdpacks/ingest-monitor` | Ingest monitor. [README](nerdpacks/ingest-monitor/README.md), [INSTALL](nerdpacks/ingest-monitor/INSTALL.md) |
 | `nerdpacks/sensitive-data-scanner` | Scans every event type for PII, PCI and credentials. Docs: [README](nerdpacks/sensitive-data-scanner/README.md), [INSTALL](nerdpacks/sensitive-data-scanner/INSTALL.md) |
 
 ## Configuration
@@ -17,7 +17,7 @@ New Relic apps and nerdpacks for compute (CCU) and ingest cost visibility, plus 
 Account-specific values were removed from this copy. Before use:
 
 - **`apps/ccu-tracker`**: set `NEWRELIC_API_KEY` and `NEWRELIC_ACCOUNT_ID` (optionally `NEWRELIC_ACCOUNT_NAME`, `NEWRELIC_GRAPHQL_URL` for EU) in the environment or a `.mcp.env` two folders up, then run `node server.js`.
-- **Nerdpacks**: edit `lib/config.js` in each nerdlet and replace the `0` account IDs marked `TODO`, then deploy with the New Relic One CLI (`nr1`).
+- **Nerdpacks**: each has an `INSTALL.md` with step-by-step setup. `ccu-tracker`, `contract-consumption` and `sensitive-data-scanner` pick the account at runtime. `cicd-optimization`, `dashboard-optimizer` and `ingest-monitor` need the `0` account IDs marked `TODO` replaced in `lib/config.js` (or `lib/queries.js`) first. Then deploy with the New Relic One CLI (`nr1`).
 
 ## What each nerdpack is for
 

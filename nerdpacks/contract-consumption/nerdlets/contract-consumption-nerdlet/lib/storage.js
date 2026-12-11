@@ -1,41 +1,41 @@
 // Contract inputs: shared account storage (NerdStorage), with this browser's localStorage as a fallback.
 import { AccountStorageQuery, AccountStorageMutation } from 'nr1';
-import { STORAGE_ACCOUNT_ID, STORAGE_COLLECTION, STORAGE_DOCUMENT } from './config';
+import { STORAGE_COLLECTION, STORAGE_DOCUMENT } from './config';
 
-const LOCAL_KEY = `contract-consumption:${STORAGE_ACCOUNT_ID}`;
+const localKey = accountId => `contract-consumption:${accountId}`;
 
-const readLocal = () => {
-  try { return JSON.parse(window.localStorage.getItem(LOCAL_KEY) || 'null'); } catch (e) { return null; }
+const readLocal = accountId => {
+  try { return JSON.parse(window.localStorage.getItem(localKey(accountId)) || 'null'); } catch (e) { return null; }
 };
-const writeLocal = cfg => {
-  try { window.localStorage.setItem(LOCAL_KEY, JSON.stringify(cfg)); return true; } catch (e) { return false; }
+const writeLocal = (accountId, cfg) => {
+  try { window.localStorage.setItem(localKey(accountId), JSON.stringify(cfg)); return true; } catch (e) { return false; }
 };
 
 /** -> { config | null, source: 'account' | 'browser' | 'none' } */
-export async function loadConfig() {
+export async function loadConfig(accountId) {
   try {
-    const res = await AccountStorageQuery.query({ accountId: STORAGE_ACCOUNT_ID, collection: STORAGE_COLLECTION, documentId: STORAGE_DOCUMENT });
+    const res = await AccountStorageQuery.query({ accountId, collection: STORAGE_COLLECTION, documentId: STORAGE_DOCUMENT });
     if (res && res.data) return { config: res.data, source: 'account' };
     if (res && res.error) throw res.error;
   } catch (e) { /* fall through to the browser copy */ }
-  const local = readLocal();
+  const local = readLocal(accountId);
   return local ? { config: local, source: 'browser' } : { config: null, source: 'none' };
 }
 
 /** -> 'account' | 'browser' | 'failed' */
-export async function saveConfig(cfg) {
+export async function saveConfig(accountId, cfg) {
   try {
     const res = await AccountStorageMutation.mutate({
-      accountId: STORAGE_ACCOUNT_ID,
+      accountId,
       actionType: AccountStorageMutation.ACTION_TYPE.WRITE_DOCUMENT,
       collection: STORAGE_COLLECTION,
       documentId: STORAGE_DOCUMENT,
       document: cfg
     });
     if (res && res.error) throw res.error;
-    writeLocal(cfg);
+    writeLocal(accountId, cfg);
     return 'account';
   } catch (e) {
-    return writeLocal(cfg) ? 'browser' : 'failed';
+    return writeLocal(accountId, cfg) ? 'browser' : 'failed';
   }
 }

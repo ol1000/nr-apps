@@ -194,49 +194,19 @@ Common failures:
 
 ---
 
-## 6. Tell the app which accounts to use
+## 6. Find your usage account
 
-The app needs two account IDs. The repository ships with placeholders (`0`) because account IDs are specific to each organisation.
+There is nothing to edit. The app lists the accounts you can access in your own region (US or EU) and shows an account picker at the top, so the same code works in both. You choose the account when you first open the app (step 12).
 
-### Find your account IDs
-
-- In New Relic, open the account picker (top of the page). The number next to an account name is its **account ID**.
-- The **usage account** must be the one that holds your organisation's usage events. This is usually the **main / parent** account. To confirm, open **Query your data** in that account and run:
-
-  ```
-  FROM NrConsumption SELECT count(*) SINCE 1 month ago
-  ```
-
-  A number above zero means this is the right account. A zero (or an error) means try the main account of your organisation.
-- The **storage account** is the account the app will be subscribed to in step 11. It is where your saved contract is kept. Use the account that owns the API key you create in step 7.
-
-They can be the same account.
-
-### Edit the settings file
-
-Open this file in any text editor:
+Pick the one that holds your organisation's usage events. This is usually the **main / parent** account. To confirm which one it is, open **Query your data** in the account you are considering and run:
 
 ```
-nerdlets/contract-consumption-nerdlet/lib/config.js
+FROM NrConsumption SELECT count(*) SINCE 1 month ago
 ```
 
-Replace the two `0` values:
+A number above zero means this is the right account. A zero (or an error) means try the main account of your organisation.
 
-```js
-// The organisation's MAIN account: usage events (NrConsumption, NrMTDConsumption) hold every account only there.
-export const USAGE_ACCOUNT_ID = 1234567; // <- your usage account ID
-
-// Account whose NerdStorage keeps the contract inputs (the account this app is subscribed to).
-export const STORAGE_ACCOUNT_ID = 7654321; // <- your storage account ID
-```
-
-Leave `STORAGE_COLLECTION` and `STORAGE_DOCUMENT` as they are.
-
-> **Do not commit your real account IDs.** The repository copy of `config.js` deliberately has placeholders. To make Git ignore your local edit:
->
-> ```
-> git update-index --skip-worktree nerdlets/contract-consumption-nerdlet/lib/config.js
-> ```
+Your contract inputs are saved in that account's NerdStorage, so the app must be subscribed to it in step 11, and you need write access to it.
 
 ---
 
@@ -356,7 +326,7 @@ Notes:
 4. Fill in the minimums (Volume/Savings) or yearly budgets (Advantage) and the **rate card**. Metrics with no plan rate are shown in units only, not money.
 5. Click **Save contract**. The text next to the button says where it was saved:
    - *Saved to account storage*: shared with everyone who opens the app in that account.
-   - *Saved in this browser only*: account storage was not available. Check `STORAGE_ACCOUNT_ID` (step 6) and that the app is subscribed to that account (step 11).
+   - *Saved in this browser only*: account storage was not available. Check that the app is subscribed to the account you picked (step 11) and that you can write to its NerdStorage.
 6. Close the panel. The cards, charts and table fill in from your real usage.
 
 If you see **"Could not load usage data"**, see the troubleshooting table below.
@@ -377,7 +347,7 @@ nr1 nerdpack:publish
 
 Notes:
 
-- If `git pull` complains about local changes to `config.js` or `nr1.json`, you did not run the `skip-worktree` commands in steps 6 and 9. Undo with `git update-index --no-skip-worktree <file>`, `git stash`, pull, then `git stash pop`, and check your account IDs and `id` are still yours.
+- If `git pull` complains about local changes to `nr1.json`, you did not run the `skip-worktree` command in step 9. Undo with `git update-index --no-skip-worktree <file>`, `git stash`, pull, then `git stash pop`, and check your `id` is still yours.
 - Every publish needs a **higher `version`** in `package.json` than the last one you published. Edit it (for example `0.2.0` to `0.2.1`) before `nr1 nerdpack:publish`. Subscribers pick up the new STABLE version automatically; a hard-refresh may be needed.
 
 ---
@@ -408,10 +378,10 @@ This unsubscribes your account so the app disappears from **Apps**. Saved contra
 | `publish` complains the version already exists | Raise `version` in `package.json`, then publish again. |
 | `subscription:set` fails with **`TNC_NOT_ACCEPTED`** | The account has not accepted the Nerdpack terms. An admin must accept them in the UI. |
 | App is not in the **Apps** menu | Not subscribed (step 11), wrong region, or a stale page. Hard-refresh. |
-| **"Could not load usage data"** | `USAGE_ACCOUNT_ID` is wrong, your user cannot query that account, or the account has no `NrConsumption` data. Re-run the NRQL test in step 6. |
+| **"Could not load usage data"** | you picked the wrong account in the picker, your user cannot query that account, or the account has no `NrConsumption` data. Re-run the NRQL test in step 6. |
 | Charts and cards show **n/a** or empty | No usage events for those months in the usage account. Months older than the usage history can be filled in by hand under *Edit contract → Earlier months with no usage history*. |
 | Numbers show but **no money** | Metrics have no **plan rate**. Add rates under *Edit contract → Rate card*. |
-| Contract does **not save** or says *browser only* | `STORAGE_ACCOUNT_ID` is not an account the app is subscribed to, or your user lacks NerdStorage access. |
+| Contract does **not save** or says *browser only* | the picked account is not one the app is subscribed to, or your user lacks NerdStorage access. |
 | Everything looks dark or colours look inverted | New Relic adjusts app colours to its dark theme. The app uses a light design that follows the theme. If something is unreadable, take a screenshot and report it. |
 
 ---

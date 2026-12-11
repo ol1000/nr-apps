@@ -1,7 +1,7 @@
 import React from 'react';
-import { NerdGraphQuery } from 'nr1';
+import { NerdGraphQuery, AccountsQuery } from 'nr1';
 import ContractView from './view';
-import { USAGE_ACCOUNT_ID } from './lib/config';
+import { ACCOUNT_KEY } from './lib/config';
 import { GQL, buildUsageQueries, parseUsage } from './lib/queries';
 import { METRICS, defaultConfig, buildMonths, actualsFor, analyzeMetric, analyzeDeal } from './lib/contract';
 import { loadConfig, saveConfig } from './lib/storage';
@@ -36,8 +36,8 @@ function errorText(res) {
   return errs.message || String(errs);
 }
 
-async function runNrql(query) {
-  const res = await NerdGraphQuery.query({ query: GQL, variables: { id: USAGE_ACCOUNT_ID, q: query } });
+async function runNrql(accountId, query) {
+  const res = await NerdGraphQuery.query({ query: GQL, variables: { id: accountId, q: query } });
   const nrql = res && res.data && res.data.actor && res.data.actor.account && res.data.actor.account.nrql;
   if (!nrql) throw new Error(errorText(res) || 'No data returned');
   return nrql.results;
@@ -49,19 +49,34 @@ export default class ContractConsumption extends React.Component {
     const cfg = defaultConfig(new Date());
     this.state = {
       cfg, draft: clone(cfg), source: 'none', usage: {}, loading: true, error: null,
-      tab: 'all', groupBy: 'contract', setupOpen: false, saveState: {}, refresh: 0
+      accounts: [], accountId: null, tab: 'all', groupBy: 'contract', setupOpen: false, saveState: {}, refresh: 0
     };
   }
 
   async componentDidMount() {
-    const { config, source } = await loadConfig();
+    let accounts = [];
+    try {
+      const res = await AccountsQuery.query();
+      accounts = ((res && res.data) || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    } catch (e) { /* handled below */ }
+    if (!accounts.length) { this.setState({ loading: false, error: 'No accessible accounts found in this region.' }); return; }
+    let saved = null;
+    try { saved = Number(window.localStorage.getItem(ACCOUNT_KEY)); } catch (e) { /* ignore */ }
+    const accountId = (accounts.find(a => a.id === saved) || accounts[0]).id;
+    this.setState({ accounts }, () => this.selectAccount(accountId));
+  }
+
+  selectAccount = async accountId => {
+    try { window.localStorage.setItem(ACCOUNT_KEY, String(accountId)); } catch (e) { /* ignore */ }
+    this.setState({ accountId, loading: true, error: null, usage: {} });
+    const { config, source } = await loadConfig(accountId);
     const cfg = mergeConfig(config, new Date());
     // first visit: open the setup so the inputs are obvious
     this.setState({ cfg, draft: clone(cfg), source, setupOpen: !config }, () => this.loadUsage());
-  }
+  };
 
   async loadUsage() {
-    const { cfg } = this.state;
+    const { cfg, accountId } = this.state;
     const [sy, sm] = cfg.termStart.split('-').map(Number);
     const since = Date.UTC(sy, sm - 1, 1);
     const until = Date.now();
@@ -69,7 +84,7 @@ export default class ContractConsumption extends React.Component {
     this.setState({ loading: true, error: null });
     try {
       const q = buildUsageQueries(since, until);
-      const [sums, users] = await Promise.all([runNrql(q.sums), runNrql(q.users)]);
+      const [sums, users] = await Promise.all([runNrql(accountId, q.sums), runNrql(accountId, q.users)]);
       this.setState({ usage: parseUsage(sums, users), loading: false });
     } catch (e) {
       this.setState({ usage: {}, loading: false, error: e.message || String(e) });
@@ -80,7 +95,7 @@ export default class ContractConsumption extends React.Component {
     const { draft, cfg } = this.state;
     if (draft.termStart > draft.termEnd) { this.setState({ saveState: { tone: 'bad', text: 'Term end must be after term start.' } }); return; }
     this.setState({ saveState: { text: 'Saving...' } });
-    const where = await saveConfig(draft);
+    const where = await saveConfig(this.state.accountId, draft);
     const text = where === 'account' ? 'Saved to account storage.' : where === 'browser' ? 'Saved in this browser only (account storage was not available).' : 'Could not save.';
     const restartUsage = draft.termStart !== cfg.termStart;
     this.setState({ cfg: clone(draft), source: where === 'failed' ? this.state.source : where, saveState: { tone: where === 'failed' ? 'bad' : 'good', text } },
@@ -101,11 +116,20 @@ export default class ContractConsumption extends React.Component {
     const missingMonths = s.loading ? [] : dm.filter(m => m.key < nowKey && s.usage[m.key] === undefined).map(m => m.key);
 
     return (
+      <div>
+        <div className="acct-picker" style={{ padding: '8px 16px', fontSize: 13 }}>
+          <label>Account{' '}
+            <select value={s.accountId || ''} onChange={e => this.selectAccount(Number(e.target.value))}>
+              {s.accounts.map(a => <option key={a.id} value={a.id}>{a.name} ({a.id})</option>)}
+            </select>
+          </label>
+          {' '}<span style={{ opacity: 0.7 }}>Pick the organisation's main account (the one holding NrConsumption).</span>
+        </div>
       <ContractView
         cfg={cfg} plan={cfg.plan} analyses={analyses} deal={deal}
         tab={s.tab} groupBy={s.groupBy} setupOpen={s.setupOpen}
         draft={s.draft} missingMonths={missingMonths} saveState={s.saveState}
-        loading={s.loading} error={s.error} source={s.source} usageAccountId={USAGE_ACCOUNT_ID}
+        loading={s.loading} error={s.error} source={s.source} usageAccountId={s.accountId}
         onTab={tab => this.setState({ tab })}
         onGroupBy={groupBy => this.setState({ groupBy })}
         onToggleSetup={() => this.setState(({ setupOpen }) => ({ setupOpen: !setupOpen, draft: setupOpen ? s.draft : clone(s.cfg), saveState: {} }))}
@@ -114,6 +138,7 @@ export default class ContractConsumption extends React.Component {
         onReset={() => this.setState({ draft: clone(s.cfg), saveState: { text: 'Changes discarded.' } })}
         onRefresh={() => this.loadUsage()}
       />
+      </div>
     );
   }
 }

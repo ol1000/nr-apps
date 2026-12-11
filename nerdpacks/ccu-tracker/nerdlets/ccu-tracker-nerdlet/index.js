@@ -1,7 +1,7 @@
 import React from 'react';
-import { NerdGraphQuery } from 'nr1';
+import { NerdGraphQuery, AccountsQuery } from 'nr1';
 import CcuView from './view';
-import { ACCOUNT_ID, ACCOUNT_NAME, HISTORY_MONTHS } from './lib/config';
+import { ACCOUNT_KEY, HISTORY_MONTHS, getAccountId, setAccountId } from './lib/config';
 import { GQL, monthKey, historyMonths, monthQuery, dailyQuery, parseMonth, parseDaily, buildMonth, buildHistory } from './lib/data';
 import { loadBudget, saveBudget, mergeBudget, loadPaused, savePaused } from './lib/storage';
 import { LABEL } from './lib/format';
@@ -17,7 +17,7 @@ function errorText(res) {
 }
 
 async function runNrql(query) {
-  const res = await NerdGraphQuery.query({ query: GQL, variables: { id: ACCOUNT_ID, q: query } });
+  const res = await NerdGraphQuery.query({ query: GQL, variables: { id: getAccountId(), q: query } });
   const nrql = res && res.data && res.data.actor && res.data.actor.account && res.data.actor.account.nrql;
   if (!nrql) throw new Error(errorText(res) || 'No data returned');
   return nrql.results;
@@ -32,6 +32,7 @@ export default class CcuTracker extends React.Component {
     this.dailyCache = {};
     const budget = mergeBudget(null);
     this.state = {
+      accounts: [], accountId: null,
       side: 'core', month: monthKey(this.now), budget, draft: clone(budget), source: 'none',
       datas: null, dailies: {}, loading: true, error: null,
       search: '', hideZero: true, tip: null, budgetOpen: false, saveText: '',
@@ -40,6 +41,23 @@ export default class CcuTracker extends React.Component {
   }
 
   async componentDidMount() {
+    let accounts = [];
+    try {
+      const res = await AccountsQuery.query();
+      accounts = ((res && res.data) || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    } catch (e) { /* handled below */ }
+    if (!accounts.length) { this.setState({ loading: false, error: 'No accessible accounts found in this region.' }); return; }
+    let saved = null;
+    try { saved = Number(window.localStorage.getItem(ACCOUNT_KEY)); } catch (e) { /* ignore */ }
+    this.setState({ accounts }, () => this.selectAccount((accounts.find(a => a.id === saved) || accounts[0]).id));
+  }
+
+  selectAccount = async accountId => {
+    try { window.localStorage.setItem(ACCOUNT_KEY, String(accountId)); } catch (e) { /* ignore */ }
+    setAccountId(accountId);
+    this.monthCache = {};
+    this.dailyCache = {};
+    this.setState({ accountId, datas: null, dailies: {}, paused: {}, notice: null });
     const { budget, source } = await loadBudget();
     this.setState({ budget, draft: clone(budget), source });
     this.load();
@@ -47,7 +65,7 @@ export default class CcuTracker extends React.Component {
       console.error('[ccu-tracker] could not load the paused list', e);
       this.setState({ notice: { tone: 'bad', text: `Could not load the paused-users list, so Resume buttons may be missing: ${(e && e.message) || e}` } });
     });
-  }
+  };
 
   getMonth(m) {
     if (!this.monthCache[m]) this.monthCache[m] = runNrql(monthQuery(m)).then(parseMonth);
@@ -161,9 +179,19 @@ export default class CcuTracker extends React.Component {
 
   render() {
     const s = this.state;
+    const acct = s.accounts.find(a => a.id === s.accountId);
     return (
+      <div>
+        <div className="acct-picker" style={{ padding: '8px 16px', fontSize: 13 }}>
+          <label>Account{' '}
+            <select value={s.accountId || ''} onChange={e => this.selectAccount(Number(e.target.value))}>
+              {s.accounts.map(a => <option key={a.id} value={a.id}>{a.name} ({a.id})</option>)}
+            </select>
+          </label>
+          {' '}<span style={{ opacity: 0.7 }}>Pick the organisation's main account (the one holding NrComputeUsage).</span>
+        </div>
       <CcuView
-        accountName={ACCOUNT_NAME} accountId={ACCOUNT_ID}
+        accountName={acct ? acct.name : ''} accountId={s.accountId || ''}
         side={s.side} month={s.month} months={this.months} datas={s.datas}
         history={s.datas ? buildHistory(this.months, s.datas) : null}
         view={this.view()} budget={s.budget} search={s.search} hideZero={s.hideZero}
@@ -179,6 +207,7 @@ export default class CcuTracker extends React.Component {
         paused={s.paused} confirm={s.confirm} notice={s.notice} onDismissNotice={() => this.setState({ notice: null })}
         onPauseAsk={this.onPauseAsk} onResumeAsk={this.onResumeAsk} onConfirm={this.onConfirm} onCancelConfirm={this.onCancelConfirm}
       />
+      </div>
     );
   }
 }

@@ -1,9 +1,10 @@
-// Settings for this install.
-// Set ACCOUNT_ID to the account that holds the usage events (NrComputeUsage).
-export const ACCOUNT_ID = 0; // TODO: your usage-data account ID
-// Account this app is subscribed to; its NerdStorage keeps the budgets.
-export const STORAGE_ACCOUNT_ID = 0; // TODO: your NerdStorage account ID
-export const ACCOUNT_NAME = 'My account';
+// The account is chosen at runtime (picker at the top of the page) from the accounts the viewer can access in their own
+// region, so the same code works in US and EU. Pick the organisation's main account: it holds the usage events
+// (NrComputeUsage), and its NerdStorage keeps the budgets and paused list.
+export const ACCOUNT_KEY = 'ccu-tracker:account';
+let currentAccountId = null;
+export const getAccountId = () => currentAccountId;
+export const setAccountId = id => { currentAccountId = id; };
 export const STORAGE_COLLECTION = 'ccu-tracker';
 export const STORAGE_DOCUMENT = 'budget';
 export const HISTORY_MONTHS = 9;
