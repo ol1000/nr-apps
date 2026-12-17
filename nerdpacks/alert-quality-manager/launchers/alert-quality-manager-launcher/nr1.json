@@ -1,0 +1,7 @@
+{
+  "schemaType": "LAUNCHER",
+  "id": "alert-quality-manager-launcher",
+  "displayName": "Alert Quality Manager",
+  "description": "Find noisy alert conditions, fix them, and prove it worked",
+  "rootNerdletId": "aqm-nerdlet"
+}

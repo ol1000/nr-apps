@@ -1,0 +1,6 @@
+{
+  "schemaType": "NERDPACK",
+  "id": "467fe47e-706e-4d78-97ff-816c3e94e566",
+  "displayName": "Alert Quality Manager",
+  "description": "Find the noisy, flapping and dead alert conditions, see what to change, and track whether tuning worked"
+}

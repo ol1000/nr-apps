@@ -1,0 +1,16 @@
+{
+  "name": "alert-quality-manager",
+  "version": "0.2.3",
+  "private": true,
+  "description": "Find the noisy, flapping and dead alert conditions, see what to change, and track whether tuning worked",
+  "scripts": {
+    "start": "nr1 nerdpack:serve",
+    "build": "nr1 nerdpack:build",
+    "test": "node tests/model.test.js"
+  },
+  "dependencies": {
+    "prop-types": "^15.6.2",
+    "react": "^16.6.3",
+    "react-dom": "^16.6.3"
+  }
+}

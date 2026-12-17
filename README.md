@@ -11,13 +11,14 @@ New Relic apps and nerdpacks for compute (CCU) and ingest cost visibility, plus 
 | `nerdpacks/dashboard-optimizer` | Dashboard query cost linting and rewrites. [README](nerdpacks/dashboard-optimizer/README.md), [INSTALL](nerdpacks/dashboard-optimizer/INSTALL.md) |
 | `nerdpacks/ingest-monitor` | Ingest monitor. [README](nerdpacks/ingest-monitor/README.md), [INSTALL](nerdpacks/ingest-monitor/INSTALL.md) |
 | `nerdpacks/sensitive-data-scanner` | Scans every event type for PII, PCI and credentials. Docs: [README](nerdpacks/sensitive-data-scanner/README.md), [INSTALL](nerdpacks/sensitive-data-scanner/INSTALL.md) |
+| `nerdpacks/alert-quality-manager` | Finds noisy, flapping and ignored alert conditions and says what to change. Docs: [README](nerdpacks/alert-quality-manager/README.md), [INSTALL](nerdpacks/alert-quality-manager/INSTALL.md) |
 
 ## Configuration
 
 Account-specific values were removed from this copy. Before use:
 
 - **`apps/ccu-tracker`**: set `NEWRELIC_API_KEY` and `NEWRELIC_ACCOUNT_ID` (optionally `NEWRELIC_ACCOUNT_NAME`, `NEWRELIC_GRAPHQL_URL` for EU) in the environment or a `.mcp.env` two folders up, then run `node server.js`.
-- **Nerdpacks**: each has an `INSTALL.md` with step-by-step setup. `ccu-tracker`, `contract-consumption` and `sensitive-data-scanner` pick the account at runtime. `cicd-optimization`, `dashboard-optimizer` and `ingest-monitor` need the `0` account IDs marked `TODO` replaced in `lib/config.js` (or `lib/queries.js`) first. Then deploy with the New Relic One CLI (`nr1`).
+- **Nerdpacks**: each has an `INSTALL.md` with step-by-step setup. `ccu-tracker`, `contract-consumption`, `sensitive-data-scanner` and `alert-quality-manager` pick the account at runtime. `cicd-optimization`, `dashboard-optimizer` and `ingest-monitor` need the `0` account IDs marked `TODO` replaced in `lib/config.js` (or `lib/queries.js`) first. Then deploy with the New Relic One CLI (`nr1`).
 
 ## What each nerdpack is for
 
@@ -29,3 +30,4 @@ Account-specific values were removed from this copy. Before use:
 | `dashboard-optimizer` | Finds dashboards that burn CCU and creates a cheaper copy | Expensive dashboard queries quietly eat compute |
 | `ingest-monitor` | Tracks ingest for every account and flags accounts above expected level | Ingest spikes are noticed only on the bill |
 | `sensitive-data-scanner` | Scans logs, spans, metrics and other event types for PII, PCI and credentials | Sensitive data leaks into telemetry unnoticed |
+| `alert-quality-manager` | Ranks alert conditions by wasted alerts, shows what to change, and tracks whether your tuning worked | Noisy alerts get ignored, and nobody knows which conditions to fix first |

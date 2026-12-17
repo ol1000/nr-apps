@@ -1,0 +1,6 @@
+{
+  "schemaType": "NERDLET",
+  "id": "aqm-nerdlet",
+  "displayName": "Alert Quality Manager",
+  "description": "Find noisy alert conditions, fix them, and prove it worked"
+}
