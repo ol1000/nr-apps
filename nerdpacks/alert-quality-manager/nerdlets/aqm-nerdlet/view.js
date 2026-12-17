@@ -569,7 +569,7 @@ export default class View extends React.Component {
     return (
       <div className="aqm">
         <div className="topbar">
-          <div className="brand"><h1>Alert Quality Manager</h1></div>
+          <div className="brand"><h1>Alert Quality Manager v2</h1></div>
           <div className="controls">
             <select value={accountId || ''} onChange={e => p.onAccount(Number(e.target.value))} aria-label="Account">
               {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}

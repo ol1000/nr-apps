@@ -1,6 +1,6 @@
 {
   "name": "alert-quality-manager",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "private": true,
   "description": "Find the noisy, flapping and dead alert conditions, see what to change, and track whether tuning worked",
   "scripts": {

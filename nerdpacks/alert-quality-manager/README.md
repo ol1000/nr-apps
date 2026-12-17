@@ -1,4 +1,4 @@
-# Alert Quality Manager
+# Alert Quality Manager v2
 
 A nerdlet that turns New Relic's alert quality management (AQM) guidance into a working tool: find the conditions
 that waste attention, see exactly what to change, and track whether the change worked.

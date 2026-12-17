@@ -18,7 +18,7 @@ const Guide = ({ onClose }) => (
     <div className="scrim" onClick={onClose} />
     <aside className="drawer guide">
       <div className="dhead">
-        <div><h2 className="dtitle">How to use Alert Quality Manager</h2><div className="muted small">What each part does, and how to turn the numbers into better alerts.</div></div>
+        <div><h2 className="dtitle">How to use Alert Quality Manager v2</h2><div className="muted small">What each part does, and how to turn the numbers into better alerts.</div></div>
         <button className="btn" onClick={onClose} aria-label="Close instructions">Close</button>
       </div>
 
