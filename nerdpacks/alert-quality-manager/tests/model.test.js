@@ -124,6 +124,19 @@ t('config history flags settings first seen after the review', () => {
   assert.strictEqual(h.list.length, 2); assert.strictEqual(h.changed.length, 1); assert.strictEqual(h.changed[0].durationSecs, 300);
   assert.strictEqual(M.configHistory(rows, 0).changed.length, 0); assert.deepStrictEqual(M.configHistory(null, 5).list, []);
 });
+t('explain: optimise, delete-leaning and keep each argue from the data', () => {
+  const o = M.explain(cond({ short: 90, chattyHours: 30 }));
+  assert.strictEqual(o.action, 'optimise');
+  assert.ok(o.sections.map(s => s.title).includes('What to do'));
+  assert.ok(o.sections[0].text.includes('90 of 100') || o.sections[0].text.includes('90%'));
+  assert.strictEqual(M.explain(cond({ los: 70 })).action, 'delete');
+  assert.ok(M.explain(cond({ los: 70 })).sections.some(s => s.title === 'Before you delete it'));
+  assert.strictEqual(M.explain(cond({ muted: 90 })).action, 'delete');
+  assert.strictEqual(M.explain(cond({ los: 2, closes: 3, opens: 3 })).action, 'optimise'); // tiny sample: never advise deleting
+  assert.strictEqual(M.explain(cond({})).action, 'keep');
+  assert.strictEqual(M.explainCleanup('disabled', { name: 'x' }).action, 'delete');
+  assert.strictEqual(M.explainCleanup('quiet', { name: 'x' }).action, 'review');
+});
 t('every component used in the views is defined (catches deleted helpers)', () => {
   const fs = require('fs');
   ['view.js', 'guide.js'].forEach(f => {

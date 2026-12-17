@@ -1,6 +1,6 @@
 import React from 'react';
 import Guide from './guide';
-import { VERDICTS, whatIf, suggestWait, recommend, topActions, filterConditions, tuningImpact } from './lib/model';
+import { VERDICTS, explain, explainCleanup, whatIf, suggestWait, recommend, topActions, filterConditions, tuningImpact } from './lib/model';
 
 const num = v => (v === null || v === undefined || !isFinite(v) ? '–' : Math.round(v).toLocaleString('en-GB'));
 const dp = (v, d) => (v === null || v === undefined || !isFinite(v) ? '–' : Number(v).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }));
@@ -114,6 +114,56 @@ const Chip = ({ tone, children, title }) => <span className={`vchip ${tone}`} ti
 const Verdicts = ({ c }) => (c.tags.length
   ? <span className="vchips">{c.tags.map(t => <Chip key={t} tone={VERDICTS[t].tone} title={VERDICTS[t].why}>{VERDICTS[t].label}</Chip>)}</span>
   : <Chip tone="good" title={VERDICTS.healthy.why}>Healthy</Chip>);
+
+// Click-to-open "why does this need work" popup. Fixed position so tables and the drawer cannot clip it.
+class Why extends React.Component {
+  state = { open: false, top: 0, left: 0, w: 420 };
+
+  componentWillUnmount() { this.close(); }
+
+  onDoc = (e) => { if (this.pop && this.pop.contains(e.target)) return; this.close(); };
+
+  onKey = (e) => { if (e.key === 'Escape') this.close(); };
+
+  close = () => {
+    document.removeEventListener('mousedown', this.onDoc);
+    document.removeEventListener('keydown', this.onKey);
+    if (this.state.open) this.setState({ open: false });
+  };
+
+  toggle = (e) => {
+    e.stopPropagation();
+    if (this.state.open) { this.close(); return; }
+    const r = e.currentTarget.getBoundingClientRect();
+    const w = Math.min(420, window.innerWidth - 16);
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    const spaceBelow = window.innerHeight - r.bottom;
+    const top = spaceBelow < 260 && r.top > spaceBelow ? Math.max(8, r.top - 6 - Math.min(window.innerHeight * 0.7, 420)) : r.bottom + 6;
+    this.setState({ open: true, top, left, w });
+    document.addEventListener('mousedown', this.onDoc);
+    document.addEventListener('keydown', this.onKey);
+  };
+
+  render() {
+    const { e, label } = this.props;
+    const { open, top, left, w } = this.state;
+    return (
+      <span className="whywrap" onClick={ev => ev.stopPropagation()} onKeyDown={ev => ev.stopPropagation()}>
+        <span className={`whybtn ${e.action}`} role="button" tabIndex={0} aria-expanded={open} onClick={this.toggle} onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); this.toggle(ev); } }}>{label || 'Why?'}</span>
+        {open && (
+          <div className="whypop" ref={n => { this.pop = n; }} style={{ top, left, width: w }} role="dialog" aria-label="Why this needs work">
+            <div className="whyhead">
+              <span className={`whytag ${e.action}`}>{e.label}</span>
+              <button className="whyx" onClick={this.close} aria-label="Close">×</button>
+            </div>
+            <p className="whyline">{e.headline}</p>
+            {e.sections.map(s => <div className="whysec" key={s.title}><strong>{s.title}</strong><p>{s.text}</p></div>)}
+          </div>
+        )}
+      </span>
+    );
+  }
+}
 
 // ---- Charts: plain SVG bars, one hue, values in the tooltip ------------------------------------------------
 const Bars = ({ points, height }) => {
@@ -243,7 +293,7 @@ const Overview = ({ data, reviews, onOpen, onTab }) => {
                       <span className="asub">{c.policy} · {num(c.opens)} alerts ({dp(c.perDay, c.perDay >= 10 ? 0 : 1)}/day)</span>
                       <span className="arec">{recommend(c)[0]}</span>
                     </span>
-                    <span className="aside"><Verdicts c={c} /><span className="asave">~{num(a.saved)} wasted · {p0(a.savedPct)} of volume</span></span>
+                    <span className="aside"><span><Verdicts c={c} /> <Why e={explain(c)} /></span><span className="asave">~{num(a.saved)} wasted · {p0(a.savedPct)} of volume</span></span>
                   </button>
                 );
               })}
@@ -288,7 +338,7 @@ const Conditions = ({ data, filters, reviews, policies, onFilter, onOpen, onCsv,
       <p className="scopenote">{num(rows.length)} of {num(data.conds.length)} conditions that fired in this window. Click a row for what to change and a what-if.</p>
       <div className="tablewrap">
         <table>
-          <thead><tr>{SORTS.map(head)}<th className="left">Status<Info id="c_status" align="right" /></th></tr></thead>
+          <thead><tr>{SORTS.map(head)}<th className="left">Status<Info id="c_status" align="right" /></th><th className="left">Why</th></tr></thead>
           <tbody>
             {shown.map(c => {
               const st = reviews[c.id];
@@ -304,10 +354,11 @@ const Conditions = ({ data, filters, reviews, policies, onFilter, onOpen, onCsv,
                   <td className="num">{dp(c.hours, c.hours < 10 ? 1 : 0)}</td>
                   <td className="num strong">{num(c.noise)}</td>
                   <td className="left">{st ? <span className={`status ${st.status}`}>{STATUSES.find(s => s.id === st.status).label}</span> : <span className="muted">–</span>}</td>
+                  <td className="left"><Why e={explain(c)} /></td>
                 </tr>
               );
             })}
-            {!shown.length && <tr><td colSpan={SORTS.length + 1} className="muted pad">Nothing matches these filters.</td></tr>}
+            {!shown.length && <tr><td colSpan={SORTS.length + 2} className="muted pad">Nothing matches these filters.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -356,7 +407,7 @@ class CleanupList extends React.Component {
   state = { limit: 50 };
 
   render() {
-    const { title, hint, rows, id, empty } = this.props;
+    const { title, hint, rows, id, empty, kind } = this.props;
     const { limit } = this.state;
     return (
       <div className="card">
@@ -364,10 +415,10 @@ class CleanupList extends React.Component {
         <p className="small muted">{hint}</p>
         <div className="tablewrap">
           <table>
-            <thead><tr><th className="left">Condition</th><th className="left">Policy</th><th className="left">Type</th><th className="left">Id</th></tr></thead>
+            <thead><tr><th className="left">Condition</th><th className="left">Policy</th><th className="left">Type</th><th className="left">Id</th><th className="left">Why</th></tr></thead>
             <tbody>
-              {rows.slice(0, limit).map(c => <tr key={c.id}><td className="left">{c.name}</td><td className="left">{c.policy}</td><td className="left muted">{c.type || '–'}</td><td className="left mono">{c.id}</td></tr>)}
-              {!rows.length && <tr><td colSpan={4} className="muted pad">{empty}</td></tr>}
+              {rows.slice(0, limit).map(c => <tr key={c.id}><td className="left">{c.name}</td><td className="left">{c.policy}</td><td className="left muted">{c.type || '–'}</td><td className="left mono">{c.id}</td><td className="left"><Why e={explainCleanup(kind, c)} label="Why?" /></td></tr>)}
+              {!rows.length && <tr><td colSpan={5} className="muted pad">{empty}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -383,8 +434,8 @@ const Cleanup = ({ cleanup, loading, onReload }) => {
   return (
     <>
       <Banner tone="info">Covers NRQL conditions ({num(cleanup.total)} found). Infrastructure and other legacy condition types are not listed here. Read {ago(cleanup.at)}.</Banner>
-      <CleanupList title="Disabled" id="disabled" hint="Switched off but still there. If nobody plans to turn them back on, delete them so the policy shows what is really watching." rows={cleanup.disabled} empty="No disabled conditions." />
-      <CleanupList title="Enabled but never fired in 90 days" id="quiet" hint="Either a healthy guard on something stable, or a condition watching something that has gone. Check what each protects before removing it." rows={cleanup.quiet} empty="Every enabled condition has fired recently." />
+      <CleanupList kind="disabled" title="Disabled" id="disabled" hint="Switched off but still there. If nobody plans to turn them back on, delete them so the policy shows what is really watching." rows={cleanup.disabled} empty="No disabled conditions." />
+      <CleanupList kind="quiet" title="Enabled but never fired in 90 days" id="quiet" hint="Either a healthy guard on something stable, or a condition watching something that has gone. Check what each protects before removing it." rows={cleanup.quiet} empty="Every enabled condition has fired recently." />
     </>
   );
 };
@@ -445,7 +496,7 @@ const Drawer = ({ cond, detail, review, bucket, onClose, onSave, onClear }) => {
           <div><h2 className="dtitle">{cond.name}</h2><div className="muted small">{cond.policy} · id {cond.id}{cond.type ? ` · ${cond.type}` : ''}</div></div>
           <button className="btn" onClick={onClose} aria-label="Close">Close</button>
         </div>
-        <Verdicts c={cond} />
+        <div><Verdicts c={cond} /> <Why e={explain(cond)} label="Why does this need work?" /></div>
         <div className="dsec">
           <h3>What to do <Info id="d_todo" /></h3>
           <ul className="recs">{recs.map((r, i) => <li key={i}>{r}</li>)}</ul>

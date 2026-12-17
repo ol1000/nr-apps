@@ -299,8 +299,92 @@ function summaryText(ctx) {
   return lines.join('\n');
 }
 
+// ---- "Why does this need work?" explanations --------------------------------------------------------------
+// Returns { action: 'delete' | 'optimise' | 'keep', label, headline, sections: [{ title, text }] }, built from the
+// condition's own numbers so the popup argues from evidence, not generalities.
+const perDayText = c => (c.perDay >= 10 ? Math.round(c.perDay) : c.perDay.toFixed(1));
+const hoursText = h => (h >= 10 ? `${Math.round(h)} hours` : `${h.toFixed(1)} hours`);
+
+function explain(c) {
+  const sec = [];
+  const evidence = [];
+  const why = [];
+  if (c.tags.includes('chatty')) {
+    evidence.push(`It opens about ${perDayText(c)} times a day and has ${c.chattyHours} hours in this window with 3 or more alerts an hour. That is the pattern New Relic itself calls noisy.`);
+    why.push('Bursts of repeat alerts teach people to dismiss the whole condition, so the one alert that matters gets the same shrug as the other 40.');
+  }
+  if (c.tags.includes('flapping')) {
+    evidence.push(`${pct(c.flapPct)} of its closed incidents (${c.short} of ${c.closes}) were over in under 5 minutes. The problem fixed itself before anyone could have acted.`);
+    why.push('An alert that clears before a person can open it is interruption without value. It also inflates alert counts and hides real, longer problems.');
+  }
+  if (c.tags.includes('stuck')) {
+    evidence.push(`${pct(c.expiredPct)} of its incidents (${c.expired} of ${c.closes}) never recovered and were force-closed${c.cfg.limitSecs ? ` after the ${Math.round(c.cfg.limitSecs / 3600)} hour limit` : ' by the time limit'}.`);
+    why.push('Either the threshold sits inside normal behaviour so it can never clear, or a real problem is being ignored. In both cases the alert says nothing useful, and it distorts every duration figure.');
+  }
+  if (c.tags.includes('signal')) {
+    evidence.push(`${pct(c.losPct)} of its incidents (${c.los} of ${c.closes}) ended because the data stopped arriving, not because anything recovered.`);
+    why.push('It is watching something that comes and goes, or something that no longer exists. Each disappearance leaves an alert behind that nobody can resolve.');
+  }
+  if (c.tags.includes('muted')) {
+    evidence.push(`${pct(c.mutedPct)} of its incidents (${c.muted} of ${c.opens}) were muted by a muting rule.`);
+    why.push('Muting most of a condition is a disabled condition in disguise, and it hides the decision. If nobody wants these alerts, say so and remove them.');
+  }
+
+  const share = typeof c.share === 'number' ? ` It makes up ${pct(c.share)} of all alerts in the window.` : '';
+  const cost = `${c.opens} alerts (${perDayText(c)} a day), about ${c.noise} of them probably wasted, and ${hoursText(c.hours)} of incident time.${share}`;
+
+  const deleteLeaning = (c.closes >= 5 && c.losPct >= 0.6) || (c.opens >= 5 && c.mutedPct >= 0.8);
+  let action = 'keep'; let label = 'Leave it'; let headline = 'No quality problems were found in this window.';
+  if (c.tags.length) { action = 'optimise'; label = 'Optimise'; headline = `${VERDICTS[c.verdict].label}: ${VERDICTS[c.verdict].why}`; }
+  if (deleteLeaning) {
+    action = 'delete'; label = 'Consider deleting';
+    headline = c.losPct >= 0.6
+      ? 'Most of its incidents end because its data vanished. It is probably watching something that is gone.'
+      : 'Most of its incidents are muted. People have already decided they do not want it.';
+  }
+
+  if (action === 'keep') {
+    sec.push({ title: 'Why it is fine', text: `${c.opens} alerts in the window, ${pct(c.flapPct)} closed in under 5 minutes, ${pct(c.expiredPct)} force-closed. Nothing here suggests wasted attention, so leave it alone.` });
+    return { action, label, headline, sections: sec };
+  }
+  sec.push({ title: 'What the data shows', text: evidence.join(' ') });
+  sec.push({ title: 'Why that is a problem', text: why.join(' ') });
+  sec.push({ title: 'What it costs you', text: cost });
+  if (action === 'delete') {
+    sec.push({ title: 'Before you delete it', text: 'Check what the condition was meant to protect. If that service or entity has been retired, or another condition already covers it, delete it. If it still matters, fix the scope or the muting rule instead so it fires only when someone should act. Record your decision in the tuning log either way.' });
+  } else {
+    sec.push({ title: 'What to do', text: recommend(c).join(' ') });
+    sec.push({ title: 'How you will know it worked', text: `Its alerts should fall well below ${perDayText(c)} a day without real incidents being missed. Mark it Tuned in the tuning log to save today's rate, then check the Overview after a week.` });
+  }
+  return { action, label, headline, sections: sec };
+}
+
+// Cleanup rows: kind is 'disabled' or 'quiet'.
+function explainCleanup(kind, c) {
+  const name = c.name || `condition ${c.id}`;
+  if (kind === 'disabled') {
+    return {
+      action: 'delete', label: 'Consider deleting', headline: 'Switched off, but still listed in its policy.',
+      sections: [
+        { title: 'What the data shows', text: `"${name}" is disabled. It cannot raise alerts, so it adds nothing today.` },
+        { title: 'Why that is a problem', text: 'Disabled conditions make a policy look better covered than it is, hide the real set of rules, and get re-enabled by accident. Nobody remembers why they were turned off.' },
+        { title: 'What to do', text: 'If nobody plans to turn it back on, delete it. If it was switched off during an incident or a migration, decide now whether it is still needed. If you keep it, put the reason in the condition name or your tuning log.' }
+      ]
+    };
+  }
+  return {
+    action: 'review', label: 'Review, then maybe delete', headline: 'Enabled, but it has not opened one incident in 90 days.',
+    sections: [
+      { title: 'What the data shows', text: `"${name}" is enabled and has not fired for 90 days.` },
+      { title: 'Two possible reasons', text: 'It may be a healthy guard on something stable, which is fine and worth keeping. Or its query may match nothing any more (entity renamed, service retired, attribute changed), so it can never fire and gives false comfort.' },
+      { title: 'How to tell', text: 'Run its NRQL in the query builder over a long window. If it returns data, the condition is working and quiet. If it returns nothing, it is broken or watching something that is gone: fix or delete it.' },
+      { title: 'What to do', text: 'Keep the working ones. Delete the ones that return no data, so your policy shows only rules that can actually fire.' }
+    ]
+  };
+}
+
 module.exports = {
   WINDOWS, VERDICTS, SHORT_SECS, LONG_SECS, CHATTY_OPENS, CHATTY_HOURS,
-  toCondition, tagsOf, annotateShares, kpis, healthScore, whatIf, suggestWait, recommend, topActions,
+  toCondition, tagsOf, annotateShares, explain, explainCleanup, kpis, healthScore, whatIf, suggestWait, recommend, topActions,
   filterConditions, configHistory, toEngagement, cleanup, tuningImpact, toCsv, summaryText, pct
 };
