@@ -1,6 +1,6 @@
-# Install: Alert Quality Manager
+# Install: Alert Quality Manager v2
 
-Alert Quality Manager reads your incident and issue history, shows which alert conditions waste attention (chatty, flapping, never recovering), and tells you what to change.
+Alert Quality Manager v2 reads your incident and issue history, shows which alert conditions waste attention (chatty, flapping, never recovering), and tells you what to change.
 
 This guide takes you from a machine with nothing installed to the app running in New Relic. Do the **Check** after each step before moving on. For what the app does and how it works, see [README.md](README.md).
 
@@ -72,7 +72,7 @@ Always pass `--profile`. Without it the id registers under your default profile 
 nr1 nerdpack:serve
 ```
 
-Open the URL it prints (it ends in `?nerdpacks=local`) and find **Alert Quality Manager** under **Apps**. Stop with Ctrl+C.
+Open the URL it prints (it ends in `?nerdpacks=local`) and find **Alert Quality Manager v2** under **Apps**. Stop with Ctrl+C.
 
 ## 7. Publish and subscribe
 
@@ -83,7 +83,7 @@ nr1 subscription:set -c STABLE --profile=<profile>
 
 Increase `version` in `package.json` before every publish, or the publish is rejected. Subscribe each account that should see the app.
 
-**Check:** in New Relic, open **Apps** and click **Alert Quality Manager**. It may take a minute to appear.
+**Check:** in New Relic, open **Apps** and click **Alert Quality Manager v2**. It may take a minute to appear.
 
 ## 8. First use
 
